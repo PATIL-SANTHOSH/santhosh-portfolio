@@ -2,7 +2,7 @@ import { useMemo,useState } from 'react'
 import { Link,Route,Routes } from 'react-router-dom'
 import { ArrowDown,ArrowUpRight, Github, Linkedin, Mail, Menu, X, Code2, BrainCircuit, Database, Layers3, Sparkles, ExternalLink, LockKeyhole, LayoutDashboard, FolderKanban, UserRound, Wrench } from 'lucide-react'
 import { profile,projects,skills } from './data/portfolio'
-import { AuthProvider } from './context/AuthContext'
+import { AuthProvider,useAuth } from './context/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
 
 function Header(){
@@ -22,6 +22,16 @@ function Home(){
  <section id="contact" className="contact-section section-wrap"><div className="contact-panel"><span className="eyebrow">04 / CONTACT</span><h2>Have an idea?<br/><em>Let's build it.</em></h2><p>I'm always interested in learning, collaborating and building meaningful things.</p><a className="button" href={`mailto:${profile.email}`}> <Mail size={16}/> Say hello <ArrowUpRight size={16}/></a></div></section>
  </main><footer className="footer section-wrap"><a className="brand" href="#home"><span className="brand-mark">SP</span><span>Santhosh<span className="brand-dot">.</span></span></a><span>Designed with purpose · © {new Date().getFullYear()} {profile.name}</span><a href="#home">Back to top ↑</a></footer></>
 }
-function AdminLogin(){return <div className="admin-login"><div className="login-card"><div className="brand-mark">SP</div><span className="eyebrow">PRIVATE WORKSPACE</span><h1>Admin access</h1><p>Connect Supabase credentials to enable secure sign-in.</p><Link className="button button-ghost" to="/">Return to portfolio</Link><small>Authentication setup is pending Supabase project configuration.</small></div></div>}
+function AdminLogin(){
+ const {signIn,session,loading,configured}=useAuth()
+ const [email,setEmail]=useState('')
+ const [password,setPassword]=useState('')
+ const [busy,setBusy]=useState(false)
+ const [error,setError]=useState('')
+ if(loading) return <div className="admin-login"><div className="login-card">Checking session…</div></div>
+ if(session) return <Navigate to="/admin" replace/>
+ const submit=async(e)=>{e.preventDefault();setBusy(true);setError('');try{await signIn(email,password)}catch(err){setError(err.message || 'Unable to sign in.')}finally{setBusy(false)}}
+ return <div className="admin-login"><form className="login-card" onSubmit={submit}><div className="brand-mark">SP</div><span className="eyebrow">PRIVATE WORKSPACE</span><h1>Admin access</h1><p>Sign in with the administrator account configured in Supabase.</p>{!configured&&<small>Supabase URL and anon key are not configured. Add the frontend environment variables before signing in.</small>}<label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="username"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required autoComplete="current-password"/></label>{error&&<p className="form-error">{error}</p>}<button className="button" type="submit" disabled={!configured||busy}>{busy?'Signing in…':'Sign in securely'}</button><Link className="button button-ghost" to="/">Return to portfolio</Link></form></div>
+}
 function AdminLayout(){const items=[['Overview','/admin',LayoutDashboard],['Projects','/admin/projects',FolderKanban],['Categories','/admin/categories',Layers3],['Skills','/admin/skills',Wrench],['Profile','/admin/profile',UserRound]];return <div className="admin-shell"><aside className="admin-sidebar"><a className="brand" href="/"><span className="brand-mark">SP</span><span>Studio<span className="brand-dot">.</span></span></a><span className="sidebar-label">WORKSPACE</span>{items.map(([n,path,Icon])=><Link key={path} to={path} className="sidebar-item"><Icon size={17}/>{n}</Link>)}<div className="sidebar-bottom"><Link to="/">↗ View portfolio</Link><span>Personal CMS · v0.1</span></div></aside><div className="admin-main"><header className="admin-top"><span>PORTFOLIO MANAGEMENT</span><a href="/">View public site ↗</a></header><div className="admin-content"><Routes><Route path="/" element={<><span className="eyebrow">OVERVIEW</span><h1>Dashboard</h1><p className="muted">Your portfolio workspace at a glance.</p><div className="admin-stats"><div><span>Total projects</span><strong>{projects.length}</strong></div><div><span>Categories</span><strong>{new Set(projects.map(p=>p.category)).size}</strong></div><div><span>Skill groups</span><strong>{skills.length}</strong></div></div><section className="admin-table"><h2>Recent projects</h2>{projects.map(p=><div className="admin-row" key={p.title}><span>{p.title}</span><span>{p.category}</span><span className="table-status">Sample content</span></div>)}</section></>}/><Route path="*" element={<><span className="eyebrow">CONTENT MANAGEMENT</span><h1>Admin module scaffold</h1><p className="muted">This section will be connected to the protected CRUD APIs after Supabase is configured.</p></>}/></Routes></div></div></div>}
 export default function App(){return <AuthProvider><Routes><Route path="/" element={<Home/>}/><Route path="/admin/login" element={<AdminLogin/>}/><Route path="/admin/*" element={<ProtectedRoute><AdminLayout/></ProtectedRoute>}/></Routes></AuthProvider>}
