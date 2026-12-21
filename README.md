@@ -18,8 +18,9 @@ A responsive, dark-themed personal portfolio with a public project showcase and 
 ## Supabase setup
 1. Create a Supabase project.
 2. Open **SQL Editor** and run the complete contents of `backend/supabase/schema.sql`.
-3. In **Authentication → Users**, create the administrator login.
-4. Copy that user's UUID. It is the value for backend `ADMIN_USER_ID`.
+3. Run `backend/supabase/seed.sql` to insert starter categories, skills, profile content and sample projects. The project links are intentionally blank until real URLs are added.
+4. In **Authentication → Users**, create the administrator login.
+5. Copy that user's UUID. It is the value for backend `ADMIN_USER_ID`.
 5. Keep the Supabase **service_role** key private. It belongs only in the backend environment, never in frontend variables or source control.
 
 ## Environment variables
@@ -71,7 +72,7 @@ The Vite development server runs the frontend. Set `VITE_API_BASE_URL` to the lo
 2. Deploy `frontend/` as the Vercel project root. Add the three frontend environment variables in Vercel.
 3. Set backend `CORS_ORIGINS` to the exact Vercel origin, then redeploy the API.
 4. Sign in at `/admin/login` using the Supabase administrator account.
-5. Add categories and skills, update profile details, then create projects and publish them.
+5. Update the profile's public email and social links, then add real project repository/demo URLs and screenshots as available. Starter content is inserted by `seed.sql`; use the admin dashboard to edit it.
 
 ## Admin capabilities
 - Supabase-authenticated admin login with backend-side admin UUID authorization
@@ -79,6 +80,9 @@ The Vite development server runs the frontend. Set `VITE_API_BASE_URL` to the lo
 - Manage project categories and skill groups
 - Update public profile and links
 - Read, mark and delete contact messages
+
+## Database starter data
+`backend/supabase/seed.sql` is safe to re-run for categories and projects by their unique slugs. It inserts the starter skills and only creates a profile row when none exists. Edit the starter project descriptions and profile from the admin dashboard before treating them as final public content.
 
 ## Verification
 GitHub Actions runs a frontend production build and Python backend compile check for pushes and pull requests. A successful CI run verifies those checks; it does not replace configuring Supabase or testing the deployed services end-to-end.
