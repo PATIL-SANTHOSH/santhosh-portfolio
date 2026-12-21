@@ -1,8 +1,9 @@
-import { useMemo,useState } from 'react'
+import { useEffect,useMemo,useState } from 'react'
 import { Link,Route,Routes } from 'react-router-dom'
 import { ArrowDown,ArrowUpRight, Github, Linkedin, Mail, Menu, X, Code2, BrainCircuit, Database, Layers3, Sparkles, ExternalLink, LockKeyhole, LayoutDashboard, FolderKanban, UserRound, Wrench } from 'lucide-react'
 import { profile,projects,skills } from './data/portfolio'
 import { AuthProvider,useAuth } from './context/AuthContext'
+import { apiRequest } from './services/api'
 import ProtectedRoute from './components/ProtectedRoute'
 
 function Header(){
