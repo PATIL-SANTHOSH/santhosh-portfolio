@@ -21,7 +21,7 @@ class ProjectInput(BaseModel):
 
 @router.get("")
 def list_projects():
-    return get_supabase().table("projects").select("*").eq("status", "published").order("display_order").execute().data
+    return get_supabase().table("projects").select("*, categories(name)").eq("status", "published").order("display_order").execute().data
 
 @router.get("/admin")
 def list_all_projects(_=Depends(require_admin)):
