@@ -72,15 +72,10 @@ def update_project(project_id: str, payload: ProjectUpdate, _=Depends(require_ad
     updates = payload.model_dump(exclude_unset=True)
     if not updates:
         raise HTTPException(status_code=422, detail="Provide at least one project field to update.")
-    result = get_supabase().table("projects").update(updates).eq("id", project_id).execute()
-    if not result.data:
-        raise HTTPException(status_code=404, detail="Project not found.")
-    return result.data
+    return get_supabase().table("projects").update(updates).eq("id", project_id).execute().data
 
 
 @router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_project(project_id: str, _=Depends(require_admin)):
-    result = get_supabase().table("projects").delete().eq("id", project_id).execute()
-    if not result.data:
-        raise HTTPException(status_code=404, detail="Project not found.")
+    get_supabase().table("projects").delete().eq("id", project_id).execute()
     return None
