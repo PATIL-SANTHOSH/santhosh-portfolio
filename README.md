@@ -1,94 +1,90 @@
-# Santhosh Patil — AI Engineering Portfolio
+# Santhosh Portfolio
 
-A responsive, dark-themed personal portfolio with a public project showcase and a private content-management area.
+Personal portfolio website with a React/Vite frontend, FastAPI backend, Supabase database and Supabase Auth-protected admin workspace.
 
-## Stack
-- **Frontend:** React, Vite, Tailwind CSS, React Router
-- **API:** FastAPI (Python)
-- **Data and identity:** Supabase PostgreSQL + Supabase Auth
-- **Hosting:** Vercel (frontend) and Render (API)
+## Project structure
 
-## Repository layout
-- `frontend/` — public portfolio and protected admin interface
-- `backend/` — REST API, admin authorization and Supabase access
-- `backend/supabase/schema.sql` — database schema and row-level security policies
-- `render.yaml` — Render service blueprint
-- `frontend/vercel.json` — SPA route fallback for Vercel
+- `frontend/` — React, Vite and Supabase Auth client
+- `backend/` — FastAPI API and Supabase server client
+- `render.yaml` — Render backend service blueprint
 
-## Supabase setup
-1. Create a Supabase project.
-2. Open **SQL Editor** and run the complete contents of `backend/supabase/schema.sql`.
-3. Run `backend/supabase/seed.sql` to insert starter categories, skills, profile content and sample projects. The project links are intentionally blank until real URLs are added.
-4. In **Authentication → Users**, create the administrator login.
-5. Copy that user's UUID. It is the value for backend `ADMIN_USER_ID`.
-5. Keep the Supabase **service_role** key private. It belongs only in the backend environment, never in frontend variables or source control.
+## Local development
 
-## Environment variables
+### 1. Backend
 
-### Frontend — `frontend/.env`
-Copy `frontend/.env.example` and set:
+Use Python 3.11 or newer (Python 3.12 is a safe default for the Supabase dependency set).
 
-| Variable | Purpose |
-| --- | --- |
-| `VITE_SUPABASE_URL` | Supabase project URL |
-| `VITE_SUPABASE_ANON_KEY` | Supabase publishable/anon key |
-| `VITE_API_BASE_URL` | Deployed API origin, e.g. your Render service URL (no trailing slash) |
-
-### Backend — `backend/.env`
-Copy `backend/.env.example` and set:
-
-| Variable | Purpose |
-| --- | --- |
-| `SUPABASE_URL` | Same Supabase project URL |
-| `SUPABASE_SERVICE_ROLE_KEY` | Private service-role key |
-| `ADMIN_USER_ID` | UUID of the administrator Auth user |
-| `CORS_ORIGINS` | Comma-separated allowed frontend origins, including the Vercel production URL |
-
-Never commit either `.env` file or share service-role credentials.
-
-## Run locally
-
-### API
-```bash
+```powershell
 cd backend
-python -m venv .venv
-# Windows PowerShell: .venv\\Scripts\\Activate.ps1
-# macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-### Frontend
-```bash
+Fill in `backend/.env`:
+
+- `SUPABASE_URL`: Project URL from Supabase Project Settings → API
+- `SUPABASE_SERVICE_ROLE_KEY`: server-only service-role key from Supabase Project Settings → API
+- `ADMIN_USER_ID`: UUID of the administrator from Supabase → Authentication → Users
+- `CORS_ORIGINS`: comma-separated frontend origins, e.g. `http://localhost:5173`
+
+Never put the service-role key in the frontend or commit the real `.env` file.
+
+Start the API from the `backend` directory:
+
+```powershell
+python -m uvicorn app.main:app --reload
+```
+
+API health: http://127.0.0.1:8000/api/health  
+API documentation: http://127.0.0.1:8000/docs
+
+### 2. Frontend
+
+In a second terminal:
+
+```powershell
 cd frontend
 npm install
+Copy-Item .env.example .env
 npm run dev
 ```
 
-The Vite development server runs the frontend. Set `VITE_API_BASE_URL` to the local API origin if the frontend and API use different origins.
+Set the frontend `.env` values:
+
+- `VITE_API_BASE_URL=http://localhost:8000`
+- `VITE_SUPABASE_URL`: same Supabase project URL
+- `VITE_SUPABASE_ANON_KEY`: publishable/anon key only; never use the service-role key
+
+Open the Vite URL printed in the terminal (normally http://localhost:5173).
+
+## Admin access
+
+1. Create the administrator account in Supabase Authentication → Users (or use the existing account).
+2. Copy that user's UUID into backend `ADMIN_USER_ID`.
+3. Configure the frontend Supabase URL and anon key.
+4. Configure backend Supabase URL and service-role key.
+5. Restart the backend after changing environment variables.
+6. Sign in at `/admin/login` with the same Supabase account.
+
+The frontend checks `GET /api/admin/me` after sign-in. The backend validates the Supabase access token and compares the verified user UUID with `ADMIN_USER_ID`. A logged-in non-admin user cannot access the admin workspace or protected write endpoints.
 
 ## Deployment
-1. Deploy the API on Render using the repository's `render.yaml`. Add the backend environment variables in Render.
-2. Deploy `frontend/` as the Vercel project root. Add the three frontend environment variables in Vercel.
-3. Set backend `CORS_ORIGINS` to the exact Vercel origin, then redeploy the API.
-4. Sign in at `/admin/login` using the Supabase administrator account.
-5. Update the profile's public email and social links, then add real project repository/demo URLs and screenshots as available. Starter content is inserted by `seed.sql`; use the admin dashboard to edit it.
 
-## Admin capabilities
-- Supabase-authenticated admin login with backend-side admin UUID authorization
-- Create, edit, publish/draft and delete projects
-- Manage project categories and skill groups
-- Update public profile and links
-- Read, mark and delete contact messages
+For Render, set the environment variables shown in `render.yaml`. Set `CORS_ORIGINS` to the exact deployed frontend origin(s), comma-separated. For the frontend host, set `VITE_API_BASE_URL` to the deployed backend URL and set the Supabase URL and anon key. Vite environment variables are embedded at build time, so redeploy the frontend after changing them.
 
-## Database starter data
-`backend/supabase/seed.sql` is safe to re-run for categories and projects by their unique slugs. It inserts the starter skills and only creates a profile row when none exists. Edit the starter project descriptions and profile from the admin dashboard before treating them as final public content.
+## Troubleshooting
 
-## Verification
-GitHub Actions runs a frontend production build and Python backend compile check for pushes and pull requests. A successful CI run verifies those checks; it does not replace configuring Supabase or testing the deployed services end-to-end.
+- **Supabase import error:** activate the intended backend virtual environment and run `python -m pip install -r requirements.txt`; check for a local file or folder named `supabase.py` or `supabase` that could shadow the installed package.
+- **Admin access not configured (503):** set `ADMIN_USER_ID` to the exact Supabase Auth user UUID in the backend environment.
+- **Admin access forbidden (403):** sign in with the Supabase account whose UUID matches `ADMIN_USER_ID`.
+- **CORS error:** add the exact frontend origin (scheme + host + port) to backend `CORS_ORIGINS`.
+- **Frontend API requests fail after deployment:** set `VITE_API_BASE_URL` to the backend's public URL and rebuild/redeploy the frontend.
 
-## Current limitations before launch
-- Real Supabase project credentials and administrator UUID must be configured in hosting environments.
-- Replace the sample email and social/profile details with confirmed public contact information.
-- Add production abuse protection (rate limiting and CAPTCHA or equivalent) to the public contact endpoint before sharing the site widely.
-- Add real repository/demo links and project screenshots where available. Sample projects intentionally do not contain fabricated URLs.
+## Security notes
+
+- Do not commit `.env`, API keys, access tokens, database passwords or service-role keys.
+- Keep the Supabase service-role key exclusively in the backend environment.
+- Use only the Supabase anon/publishable key in the browser.
